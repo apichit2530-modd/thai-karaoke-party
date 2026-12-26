@@ -1422,7 +1422,10 @@
         }
 
         if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-          ytPlayer.loadVideoById(song.videoId);
+          ytPlayer.loadVideoById({
+          videoId: song.videoId,
+          startSeconds: 0
+      });
         } else {
           ytPlayer = new YT.Player('yt-player-container', {
             videoId: song.videoId,
@@ -1430,11 +1433,11 @@
               autoplay: 1,
               rel: 0,
               modestbranding: 1,
-              playsinline: 1
+              enablejsapi: 1,
+              origin: window.location.origin
             },
             events: {
               onReady: function (event) {
-                // สั่งเล่นทันทีเมื่อตัวเล่นพร้อม
                 event.target.playVideo();
               },
               onStateChange: function (event) {
@@ -1443,7 +1446,6 @@
                 }
               },
               onError: function () {
-                // แสดงแบนเนอร์แจ้งเตือนกรณีคลิปติดสิทธิ์ Embed
                 const banner = document.getElementById('stage-error-banner');
                 const openLink = document.getElementById('btn-error-open-yt');
                 openLink.href='about:invalid#zPythonSafez' + encodeURIComponent(song.videoId);
