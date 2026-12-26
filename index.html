@@ -769,7 +769,7 @@
 
     .hidden { display: none !important; }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body>
   <div class="app-shell">
     <!-- Top Bar -->
@@ -858,7 +858,7 @@
             <div class="card-body">
               <form id="host-add-form">
                 <div class="quick-add-row">
-                  <input type="text" class="input input-url" id="host-yt-url" placeholder="วางลิงก์ YouTube เช่น about:invalid#zPythonSafez... หรือ Video ID" required>
+                  <input type="text" class="input input-url" id="host-yt-url" placeholder="วางลิงก์ YouTube เช่น https://youtu.be/... หรือ Video ID" required>
                   <input type="text" class="input input-name" id="host-requester" placeholder="ชื่อผู้ขอเพลง (เช่น ดีเจปาร์ตี้)" maxlength="30">
                   <button type="submit" class="btn btn-accent">เพิ่มเข้าคิว</button>
                 </div>
@@ -887,7 +887,7 @@
                 <button type="button" class="btn btn-secondary" id="btn-open-remote-tab">↗ เปิดหน้ารีโมท</button>
               </div>
               <div class="sandbox-hint hidden" id="sandbox-hint">
-                💡 <strong>หมายเหตุโหมดพรีวิว:</strong> ขณะนี้เว็บกำลังรันในหน้าต่างพรีวิว ลิงก์ Public จะใช้งานสแกนข้ามเครื่องได้เต็มรูปแบบเมื่อกด <strong>Publish / Share</strong> หรือเปิดไฟล์ที่ดาวน์โหลดไว้บนเว็บโฮสติ้ง
+                💡 <strong>หมายเหตุ:</strong> เปิดผ่าน GitHub Pages หรือเว็บโฮสติ้ง ลิงก์เชิญจะใช้งานสแกนต่อคิวข้ามเครื่องได้เต็มรูปแบบ
               </div>
             </div>
           </div>
@@ -923,7 +923,7 @@
             <form id="remote-add-form" style="display: flex; flex-direction: column; gap: 14px;">
               <div>
                 <label class="field-label" for="remote-yt-url">1. วางลิงก์เพลงจาก YouTube</label>
-                <input type="text" class="input" id="remote-yt-url" placeholder="เช่น about:invalid#zPythonSafez..." required autocomplete="off">
+                <input type="text" class="input" id="remote-yt-url" placeholder="เช่น https://www.youtube.com/watch?v=..." required autocomplete="off">
               </div>
 
               <div id="remote-preview-box" class="preview-box hidden">
@@ -1030,7 +1030,7 @@
     </footer>
   </div>
 
-  <!-- External Libraries (with graceful fallbacks in JS) -->
+  <!-- External Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
 
@@ -1086,7 +1086,6 @@
             }
           }
         } catch (e) {
-          // Fallback regex
           const m = trimmed.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
           return m ? m[1] : null;
         }
@@ -1094,10 +1093,10 @@
       }
 
       async function fetchYouTubeMeta(videoId) {
-        const thumb = 'about:invalid#zPythonSafez' + videoId + '/hqdefault.jpg';
+        const thumb = 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg';
         try {
-          const endpoint = 'about:invalid#zPythonSafez' +
-            encodeURIComponent('about:invalid#zPythonSafez' + videoId) + '&format=json';
+          const endpoint = 'https://www.youtube.com/oembed?url=' +
+            encodeURIComponent('https://www.youtube.com/watch?v=' + videoId) + '&format=json';
           const res = await fetch(endpoint);
           if (!res.ok) throw new Error('oEmbed failed');
           const data = await res.json();
@@ -1333,7 +1332,7 @@
           uid: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           videoId: song.videoId,
           title: song.title || ('เพลง YouTube (' + song.videoId + ')'),
-          thumb: song.thumb || ('about:invalid#zPythonSafez' + song.videoId + '/hqdefault.jpg'),
+          thumb: song.thumb || ('https://i.ytimg.com/vi/' + song.videoId + '/hqdefault.jpg'),
           requester: song.requester || 'เพื่อนในปาร์ตี้',
           guestId: song.guestId || 'host',
           addedAt: Date.now()
@@ -1407,7 +1406,7 @@
 
       (function loadYouTubeIframeAPI() {
         const tag = document.createElement('script');
-        tag.src='about:invalid#zPythonSafez';
+        tag.src = 'https://www.youtube.com/iframe_api';
         const firstScript = document.getElementsByTagName('script')[0];
         firstScript.parentNode.insertBefore(tag, firstScript);
       })();
@@ -1423,9 +1422,12 @@
 
         if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
           ytPlayer.loadVideoById({
-          videoId: song.videoId,
-          startSeconds: 0
-      });
+            videoId: song.videoId,
+            startSeconds: 0
+          });
+          try {
+            ytPlayer.playVideo();
+          } catch (e) {}
         } else {
           ytPlayer = new YT.Player('yt-player-container', {
             videoId: song.videoId,
@@ -1433,6 +1435,7 @@
               autoplay: 1,
               rel: 0,
               modestbranding: 1,
+              playsinline: 1,
               enablejsapi: 1,
               origin: window.location.origin
             },
@@ -1448,8 +1451,12 @@
               onError: function () {
                 const banner = document.getElementById('stage-error-banner');
                 const openLink = document.getElementById('btn-error-open-yt');
-                openLink.href='about:invalid#zPythonSafez' + encodeURIComponent(song.videoId);
-                banner.classList.remove('hidden');
+                if (openLink) {
+                  openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(song.videoId);
+                }
+                if (banner) {
+                  banner.classList.remove('hidden');
+                }
               }
             }
           });
@@ -1636,7 +1643,6 @@
             setTimeout(() => {
               if (pendingRequests.has(requestId)) {
                 pendingRequests.delete(requestId);
-                // Fallback: if testing in same window
                 const res = handleHostAddSong(song);
                 resolve(res);
               }
@@ -1805,7 +1811,7 @@
 
         remotePreviewBox.classList.remove('hidden');
         remoteCustomTitleWrap.classList.remove('hidden');
-        document.getElementById('remote-preview-thumb').src='about:invalid#zPythonSafez' + videoId + '/hqdefault.jpg';
+        document.getElementById('remote-preview-thumb').src = 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg';
         document.getElementById('remote-preview-title').textContent = 'กำลังดึงชื่อเพลง...';
 
         const meta = await fetchYouTubeMeta(videoId);
@@ -1816,7 +1822,6 @@
         }
       });
 
-      // Remember guest nickname
       try {
         const savedName = localStorage.getItem('wm_ny_guest_name');
         if (savedName) document.getElementById('remote-requester').value = savedName;
