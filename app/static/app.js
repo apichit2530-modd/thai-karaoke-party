@@ -1,0 +1,4 @@
+const $=s=>document.querySelector(s);function toast(t){const x=$("#toast");x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),2800)}async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"เกิดข้อผิดพลาด");return d}
+$("#createBtn").onclick=async()=>{try{const d=await api("/api/rooms",{method:"POST",body:JSON.stringify({name:$("#roomName").value.trim()||"ปาร์ตี้ปีใหม่"})});localStorage.setItem("host:"+d.code,d.host_key);location.href=d.host_url}catch(e){toast(e.message)}};
+$("#joinBtn").onclick=()=>{const c=$("#roomCode").value.trim().toUpperCase();if(c)location.href="/join/"+encodeURIComponent(c)};
+$("#roomCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("#joinBtn").click()});
