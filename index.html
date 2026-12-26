@@ -1,0 +1,1902 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ปาร์ตี้คาราโอเกะ ปีใหม่ — คิวเพลง YouTube แบบ Real-time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080a12;
+      --bg-glow-1: rgba(246, 196, 83, 0.12);
+      --bg-glow-2: rgba(255, 77, 141, 0.12);
+      --surface: #121626;
+      --surface-2: #191f35;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(246, 196, 83, 0.35);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f6c453;
+      --gold-ink: #1a1203;
+      --accent: #ff4d8d;
+      --accent-ink: #ffffff;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --font-display: "Prompt", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-body);
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--bg-glow-1), transparent 38%),
+        radial-gradient(circle at 88% 14%, var(--bg-glow-2), transparent 36%);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(8, 10, 18, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold), var(--accent));
+      display: grid;
+      place-items: center;
+      color: #140c04;
+      font-weight: 700;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(246, 196, 83, 0.25);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(246, 196, 83, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(246, 196, 83, 0.35);
+    }
+
+    .brand-text p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    .status-pill.online .status-dot {
+      background: var(--success);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    }
+
+    .status-pill.offline .status-dot {
+      background: var(--danger);
+    }
+
+    .room-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(246, 196, 83, 0.12);
+      border: 1px solid rgba(246, 196, 83, 0.3);
+      font-size: 13px;
+      color: var(--gold);
+      font-weight: 600;
+      font-family: var(--font-display);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold), #eab308);
+      color: var(--gold-ink);
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent), #e11d48);
+      color: var(--accent-ink);
+    }
+    .btn-accent:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #222a47;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border-color: transparent;
+      padding: 6px 10px;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink);
+    }
+
+    .btn-danger-soft {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.28);
+    }
+    .btn-danger-soft:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+      min-width: 32px;
+      height: 32px;
+      font-size: 13px;
+    }
+
+    .input, .select {
+      width: 100%;
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input::placeholder { color: #64748b; }
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.18);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    /* Main Layout */
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .host-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .host-grid {
+        grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    /* Stage / Player */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #04050a;
+      overflow: hidden;
+    }
+
+    #yt-player-container, #yt-player-container iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .stage-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at center, rgba(246, 196, 83, 0.12), transparent 60%),
+        #05070f;
+    }
+
+    .stage-empty-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(246, 196, 83, 0.14);
+      border: 1px solid rgba(246, 196, 83, 0.3);
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      margin-bottom: 16px;
+    }
+
+    .stage-empty h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    .stage-empty p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 440px;
+    }
+
+    .stage-error-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 10, 18, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 12px;
+      z-index: 5;
+    }
+
+    .now-playing-bar {
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .now-playing-info {
+      min-width: 0;
+      flex: 1 1 260px;
+    }
+
+    .now-playing-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .now-playing-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .now-playing-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Host quick add */
+    .quick-add-box {
+      margin-top: 16px;
+    }
+
+    .quick-add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .quick-add-row .input-url {
+      flex: 2 1 260px;
+    }
+
+    .quick-add-row .input-name {
+      flex: 1 1 150px;
+    }
+
+    /* QR & Room Card */
+    .qr-card-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .qr-frame {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 188px;
+      min-height: 188px;
+    }
+
+    .qr-frame img, .qr-frame canvas {
+      display: block;
+      max-width: 100%;
+    }
+
+    .qr-help {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .room-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .sandbox-hint {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(246, 196, 83, 0.08);
+      border: 1px solid rgba(246, 196, 83, 0.22);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      text-align: left;
+      width: 100%;
+    }
+
+    /* Queue List */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .queue-item:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .queue-index {
+      width: 24px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .queue-thumb {
+      width: 72px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #05070f;
+      flex-shrink: 0;
+    }
+
+    .queue-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .queue-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-requester {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .empty-queue {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .paused-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 14px;
+    }
+
+    /* Remote Mode */
+    .remote-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preview-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      margin-top: 12px;
+    }
+
+    .preview-box img {
+      width: 96px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .feedback-msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .feedback-msg.error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      color: #fca5a5;
+    }
+
+    .feedback-msg.success {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      color: #86efac;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .setting-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #334155;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--success);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 20px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(8, 10, 18, 0.6);
+    }
+
+    .footer a {
+      color: var(--gold);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">🎤</div>
+          <div class="brand-text">
+            <h1>
+              ปาร์ตี้คาราโอเกะ ปีใหม่
+              <span class="brand-badge">Live Queue</span>
+            </h1>
+            <p>ต่อคิวเพลง YouTube ร่วมกันผ่าน QR Code แบบ Real-time ไม่ต้องล็อกอิน</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="room-pill" id="header-room-pill">
+            ห้อง: <span id="header-room-code">----</span>
+          </div>
+          <div class="status-pill" id="connection-status-pill">
+            <span class="status-dot"></span>
+            <span id="connection-status-text">กำลังเตรียมห้อง...</span>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btn-toggle-mode">
+            📱 ทดสอบมุมมองมือถือ
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-open-settings">
+            ⚙️ จัดการห้อง
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+      <!-- HOST VIEW -->
+      <section id="host-view" class="host-grid">
+        <!-- Left Column: Stage & Quick Add -->
+        <div>
+          <div class="card">
+            <div class="stage-wrap" id="stage-wrap">
+              <div id="yt-player-container"></div>
+
+              <div class="stage-empty" id="stage-empty">
+                <div class="stage-empty-icon">🎶</div>
+                <h2>พร้อมเปิดฟลอร์ปาร์ตี้ปีใหม่แล้ว!</h2>
+                <p>ให้เพื่อนสแกน QR Code ด้านขวา เพื่อวางลิงก์ YouTube ส่งเข้าคิวเพลงได้เลย จอหลักจะเล่นเพลงถัดไปให้อัตโนมัติ</p>
+              </div>
+
+              <div class="stage-error-banner hidden" id="stage-error-banner">
+                <div style="font-size: 32px;">⚠️</div>
+                <div style="font-weight: 600; font-size: 16px;">ไม่สามารถเล่นวิดีโอนี้แบบฝัง (Embed) ได้</div>
+                <div style="font-size: 13px; color: var(--muted); max-width: 420px;">
+                  เจ้าของคลิป YouTube ปิดสิทธิ์การเล่นบนเว็บอื่น คุณสามารถข้ามไปเพลงถัดไปหรือเปิดดูบน YouTube ได้เลย
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                  <button type="button" class="btn btn-primary" id="btn-error-next">⏭️ ข้ามไปเพลงถัดไป</button>
+                  <a href="#" target="_blank" rel="noopener" class="btn btn-secondary" id="btn-error-open-yt">เปิดบน YouTube ↗</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="now-playing-bar">
+              <div class="now-playing-info">
+                <div class="now-playing-tag" id="now-playing-tag">กำลังรอเพลงแรก</div>
+                <div class="now-playing-title" id="now-playing-title">ยังไม่มีเพลงที่กำลังเล่น</div>
+                <div class="now-playing-meta" id="now-playing-meta">สแกน QR Code หรือวางลิงก์ด้านล่างเพื่อเริ่มร้อง</div>
+              </div>
+
+              <div class="player-controls">
+                <button type="button" class="btn btn-secondary" id="btn-play-pause" disabled>⏯️ เล่น/พัก</button>
+                <button type="button" class="btn btn-secondary" id="btn-replay" disabled>🔁 เล่นซ้ำ</button>
+                <button type="button" class="btn btn-primary" id="btn-next-song" disabled>⏭️ เพลงถัดไป</button>
+                <button type="button" class="btn btn-ghost" id="btn-fullscreen" title="เต็มจอ">⛶</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Host Quick Add -->
+          <div class="card quick-add-box">
+            <div class="card-header">
+              <h2 class="card-title">➕ เพิ่มเพลงจากจอหลัก</h2>
+              <span style="font-size: 12px; color: var(--muted);">ไม่ใช้ YouTube Data API</span>
+            </div>
+            <div class="card-body">
+              <form id="host-add-form">
+                <div class="quick-add-row">
+                  <input type="text" class="input input-url" id="host-yt-url" placeholder="วางลิงก์ YouTube เช่น about:invalid#zPythonSafez... หรือ Video ID" required>
+                  <input type="text" class="input input-name" id="host-requester" placeholder="ชื่อผู้ขอเพลง (เช่น ดีเจปาร์ตี้)" maxlength="30">
+                  <button type="submit" class="btn btn-accent">เพิ่มเข้าคิว</button>
+                </div>
+                <div id="host-add-feedback" class="feedback-msg hidden"></div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: QR Code & Queue -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <!-- QR Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">📱 สแกนเพื่อจองคิวเพลง</h2>
+              <button type="button" class="btn btn-ghost" id="btn-new-room" title="สร้างรหัสห้องใหม่">🔄 ห้องใหม่</button>
+            </div>
+            <div class="card-body qr-card-body">
+              <div class="qr-frame" id="qr-container" aria-label="QR Code สำหรับเข้าห้องคาราโอเกะ"></div>
+              <p class="qr-help">
+                เพื่อนสแกนด้วยกล้องมือถือเพื่อเปิดหน้ารีโมท<br>
+                รหัสห้อง: <strong style="color: var(--gold);" id="qr-room-code">----</strong>
+              </p>
+              <div class="room-actions-row">
+                <button type="button" class="btn btn-secondary" id="btn-copy-link">📋 คัดลอกลิงก์เชิญ</button>
+                <button type="button" class="btn btn-secondary" id="btn-open-remote-tab">↗ เปิดหน้ารีโมท</button>
+              </div>
+              <div class="sandbox-hint hidden" id="sandbox-hint">
+                💡 <strong>หมายเหตุโหมดพรีวิว:</strong> ขณะนี้เว็บกำลังรันในหน้าต่างพรีวิว ลิงก์ Public จะใช้งานสแกนข้ามเครื่องได้เต็มรูปแบบเมื่อกด <strong>Publish / Share</strong> หรือเปิดไฟล์ที่ดาวน์โหลดไว้บนเว็บโฮสติ้ง
+              </div>
+            </div>
+          </div>
+
+          <!-- Queue Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">🎵 คิวเพลงถัดไป (<span id="queue-count">0</span>)</h2>
+              <button type="button" class="btn btn-danger-soft btn-icon" id="btn-clear-queue" title="ล้างคิวทั้งหมด" disabled>🗑️</button>
+            </div>
+            <div class="card-body">
+              <div id="host-paused-banner" class="paused-banner hidden">
+                ⏸️ ขณะนี้โฮสต์ปิดรับเพลงชั่วคราว (เพื่อนจะไม่สามารถส่งเพลงใหม่ได้จนกว่าจะเปิดรับอีกครั้ง)
+              </div>
+              <div id="host-queue-list" class="queue-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REMOTE VIEW (Mobile Guest) -->
+      <section id="remote-view" class="remote-shell hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🎤 ส่งเพลงเข้าคิวคาราโอเกะ</h2>
+            <span class="room-pill" style="padding: 4px 10px; font-size: 12px;">ห้อง <span id="remote-room-code">----</span></span>
+          </div>
+          <div class="card-body">
+            <div id="remote-paused-banner" class="paused-banner hidden">
+              ⏸️ โฮสต์ปิดรับเพลงชั่วคราว กรุณารอสักครู่
+            </div>
+
+            <form id="remote-add-form" style="display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <label class="field-label" for="remote-yt-url">1. วางลิงก์เพลงจาก YouTube</label>
+                <input type="text" class="input" id="remote-yt-url" placeholder="เช่น about:invalid#zPythonSafez..." required autocomplete="off">
+              </div>
+
+              <div id="remote-preview-box" class="preview-box hidden">
+                <img id="remote-preview-thumb" src="" alt="ภาพตัวอย่างเพลง">
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-size: 11px; color: var(--gold); font-weight: 600;">พบวิดีโอ YouTube</div>
+                  <div id="remote-preview-title" style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">กำลังดึงชื่อเพลง...</div>
+                </div>
+              </div>
+
+              <div id="remote-custom-title-wrap" class="hidden">
+                <label class="field-label" for="remote-song-title">ชื่อเพลง (แก้ไขได้)</label>
+                <input type="text" class="input" id="remote-song-title" placeholder="พิมพ์ชื่อเพลง..." maxlength="100">
+              </div>
+
+              <div>
+                <label class="field-label" for="remote-requester">2. ชื่อเล่นของคุณ (แสดงบนจอทีวี)</label>
+                <input type="text" class="input" id="remote-requester" placeholder="เช่น บอล, นุ่น, โต๊ะ 3" maxlength="30" required>
+              </div>
+
+              <button type="submit" class="btn btn-accent" id="btn-remote-submit" style="padding: 12px 16px; font-size: 15px;">
+                🚀 ส่งเพลงเข้าคิวทันที
+              </button>
+
+              <div id="remote-feedback" class="feedback-msg hidden"></div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Remote Now Playing & Queue -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📺 กำลังเล่น & คิวเพลงในห้อง</h2>
+            <span style="font-size: 12px; color: var(--muted);" id="remote-limit-info">ไม่จำกัด</span>
+          </div>
+          <div class="card-body" style="display: flex; flex-direction: column; gap: 14px;">
+            <div style="padding: 12px; border-radius: 12px; background: rgba(246, 196, 83, 0.08); border: 1px solid rgba(246, 196, 83, 0.25);">
+              <div style="font-size: 11px; font-weight: 700; color: var(--gold); margin-bottom: 2px;">กำลังเล่นบนจอหลัก</div>
+              <div id="remote-now-playing" style="font-size: 14px; font-weight: 600;">ยังไม่มีเพลงที่กำลังเล่น</div>
+            </div>
+            <div id="remote-queue-list" class="queue-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Room Management Modal -->
+    <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="card-header">
+          <h2 class="card-title" id="modal-title">⚙️ จัดการห้องคาราโอเกะ</h2>
+          <button type="button" class="btn btn-ghost" id="btn-close-settings">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">เปิดรับเพลงจากเพื่อน</div>
+              <div class="setting-desc">ปิดชั่วคราวเมื่อใกล้เลิกงาน หรือต้องการเบรกคิวเพลง</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setting-accepting" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">จำกัดเพลงต่อคน (ในคิว)</div>
+              <div class="setting-desc">ป้องกันคนเดียวจองคิวต่อเนื่องเยอะเกินไป</div>
+            </div>
+            <select class="select" id="setting-max-per-guest" style="width: 130px;">
+              <option value="0">ไม่จำกัด</option>
+              <option value="1">สูงสุด 1 เพลง</option>
+              <option value="2">สูงสุด 2 เพลง</option>
+              <option value="3" selected>สูงสุด 3 เพลง</option>
+              <option value="4">สูงสุด 4 เพลง</option>
+              <option value="5">สูงสุด 5 เพลง</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">เล่นเพลงถัดไปอัตโนมัติ</div>
+              <div class="setting-desc">เมื่อเพลงปัจจุบันจบ จอหลักจะเล่นคิวถัดไปทันที</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setting-autoplay" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+            <button type="button" class="btn btn-primary" id="btn-save-settings">บันทึกและปิด</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer with Credit -->
+    <footer class="footer">
+      พัฒนาต่อยอดและได้รับแรงบันดาลใจจากโปรเจกต์ต้นทาง
+      <a href="https://github.com/Tonwalter888/WaterMusic" target="_blank" rel="noopener">WaterMusic โดย Tonwalter888 (GitHub)</a>
+      • Happy New Year Party Karaoke
+    </footer>
+  </div>
+
+  <!-- External Libraries (with graceful fallbacks in JS) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Utilities ----------
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return code;
+      }
+
+      function getGuestId() {
+        try {
+          let id = localStorage.getItem('wm_ny_guest_id');
+          if (!id) {
+            id = 'g_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('wm_ny_guest_id', id);
+          }
+          return id;
+        } catch (e) {
+          if (!window.__wmGuestId) {
+            window.__wmGuestId = 'g_' + Math.random().toString(36).slice(2, 10);
+          }
+          return window.__wmGuestId;
+        }
+      }
+
+      function extractYouTubeId(input) {
+        if (!input) return null;
+        const trimmed = input.trim();
+        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+        try {
+          const url = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed);
+          const host = url.hostname.replace(/^www\./, '');
+          if (host === 'youtu.be') {
+            const id = url.pathname.split('/').filter(Boolean)[0];
+            return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+          }
+          if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+            if (url.searchParams.has('v')) {
+              const v = url.searchParams.get('v');
+              return v && /^[a-zA-Z0-9_-]{11}$/.test(v) ? v : null;
+            }
+            const parts = url.pathname.split('/').filter(Boolean);
+            if (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') {
+              return parts[1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+            }
+          }
+        } catch (e) {
+          // Fallback regex
+          const m = trimmed.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+          return m ? m[1] : null;
+        }
+        return null;
+      }
+
+      async function fetchYouTubeMeta(videoId) {
+        const thumb = 'about:invalid#zPythonSafez' + videoId + '/hqdefault.jpg';
+        try {
+          const endpoint = 'about:invalid#zPythonSafez' +
+            encodeURIComponent('about:invalid#zPythonSafez' + videoId) + '&format=json';
+          const res = await fetch(endpoint);
+          if (!res.ok) throw new Error('oEmbed failed');
+          const data = await res.json();
+          return {
+            videoId,
+            title: data.title || ('เพลง YouTube (' + videoId + ')'),
+            author: data.author_name || '',
+            thumb
+          };
+        } catch (e) {
+          return {
+            videoId,
+            title: 'เพลง YouTube (' + videoId + ')',
+            author: '',
+            thumb
+          };
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ---------- App State ----------
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialRoom = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const initialMode = urlParams.get('mode') === 'remote' ? 'remote' : 'host';
+
+      let currentMode = initialMode;
+      let roomId = initialRoom || generateRoomCode();
+      const guestId = getGuestId();
+
+      const state = {
+        nowPlaying: null,
+        queue: [],
+        settings: {
+          acceptingSongs: true,
+          maxPerGuest: 3,
+          autoPlayNext: true
+        }
+      };
+
+      // ---------- Sync Layer (PeerJS + BroadcastChannel + localStorage fallback) ----------
+      let peer = null;
+      const hostConnections = new Set();
+      let remoteConn = null;
+      let bc = null;
+
+      function setConnectionStatus(status, text) {
+        const pill = document.getElementById('connection-status-pill');
+        const label = document.getElementById('connection-status-text');
+        pill.classList.remove('online', 'offline');
+        if (status === 'online') pill.classList.add('online');
+        if (status === 'offline') pill.classList.add('offline');
+        label.textContent = text;
+      }
+
+      function getPublicState() {
+        return {
+          nowPlaying: state.nowPlaying,
+          queue: state.queue,
+          settings: state.settings
+        };
+      }
+
+      function persistStateLocally() {
+        try {
+          localStorage.setItem('wm_ny_state_' + roomId, JSON.stringify(getPublicState()));
+        } catch (e) {}
+      }
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem('wm_ny_state_' + roomId);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.nowPlaying = parsed.nowPlaying || null;
+              state.queue = Array.isArray(parsed.queue) ? parsed.queue : [];
+              if (parsed.settings) state.settings = Object.assign({}, state.settings, parsed.settings);
+            }
+          }
+        } catch (e) {}
+      }
+
+      function broadcastState() {
+        const payload = { type: 'STATE', state: getPublicState(), roomId };
+        persistStateLocally();
+        if (bc) {
+          try { bc.postMessage(payload); } catch (e) {}
+        }
+        hostConnections.forEach((conn) => {
+          if (conn && conn.open) {
+            try { conn.send(payload); } catch (e) {}
+          }
+        });
+      }
+
+      function initBroadcastChannel() {
+        if (bc) {
+          try { bc.close(); } catch (e) {}
+        }
+        if (typeof BroadcastChannel !== 'undefined') {
+          bc = new BroadcastChannel('watermusic_ny_' + roomId);
+          bc.onmessage = (ev) => {
+            const msg = ev.data;
+            if (!msg || msg.roomId !== roomId) return;
+            if (msg.type === 'STATE' && currentMode === 'remote') {
+              applyRemoteState(msg.state);
+            } else if (msg.type === 'ADD_SONG' && currentMode === 'host') {
+              const res = handleHostAddSong(msg.song);
+              try {
+                bc.postMessage({ type: 'ADD_RESULT', requestId: msg.requestId, result: res, roomId });
+              } catch (e) {}
+            } else if (msg.type === 'ADD_RESULT' && currentMode === 'remote') {
+              resolvePendingRemoteRequest(msg.requestId, msg.result);
+            }
+          };
+        }
+      }
+
+      function initPeerHost() {
+        if (peer) {
+          try { peer.destroy(); } catch (e) {}
+          peer = null;
+        }
+        hostConnections.clear();
+
+        if (typeof Peer === 'undefined') {
+          setConnectionStatus('online', 'พร้อมใช้งานในเครื่องเดียวกัน');
+          return;
+        }
+
+        setConnectionStatus('connecting', 'กำลังเปิดห้องออนไลน์...');
+        try {
+          peer = new Peer('wm-ny-' + roomId, { debug: 0 });
+          peer.on('open', () => {
+            setConnectionStatus('online', 'ห้องออนไลน์พร้อมสแกน (P2P)');
+          });
+          peer.on('connection', (conn) => {
+            hostConnections.add(conn);
+            conn.on('open', () => {
+              conn.send({ type: 'STATE', state: getPublicState(), roomId });
+            });
+            conn.on('data', (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              if (msg.type === 'ADD_SONG') {
+                const res = handleHostAddSong(msg.song);
+                conn.send({ type: 'ADD_RESULT', requestId: msg.requestId, result: res });
+              } else if (msg.type === 'REQUEST_STATE') {
+                conn.send({ type: 'STATE', state: getPublicState(), roomId });
+              }
+            });
+            conn.on('close', () => hostConnections.delete(conn));
+            conn.on('error', () => hostConnections.delete(conn));
+          });
+          peer.on('error', (err) => {
+            if (err && err.type === 'unavailable-id') {
+              setConnectionStatus('online', 'เชื่อมต่อห้องเดิม (Local)');
+            } else {
+              setConnectionStatus('online', 'โหมดสำรอง (Local Sync)');
+            }
+          });
+        } catch (e) {
+          setConnectionStatus('online', 'โหมดสำรอง (Local Sync)');
+        }
+      }
+
+      function initPeerRemote() {
+        if (peer) {
+          try { peer.destroy(); } catch (e) {}
+          peer = null;
+        }
+        remoteConn = null;
+
+        if (typeof Peer === 'undefined') {
+          loadLocalState();
+          renderRemoteUI();
+          setConnectionStatus('online', 'เชื่อมต่อห้อง (Local)');
+          return;
+        }
+
+        setConnectionStatus('connecting', 'กำลังเชื่อมต่อจอหลัก...');
+        try {
+          peer = new Peer({ debug: 0 });
+          peer.on('open', () => {
+            const conn = peer.connect('wm-ny-' + roomId, { reliable: true });
+            remoteConn = conn;
+            conn.on('open', () => {
+              setConnectionStatus('online', 'เชื่อมต่อจอหลักแล้ว');
+              conn.send({ type: 'REQUEST_STATE' });
+            });
+            conn.on('data', (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              if (msg.type === 'STATE') {
+                applyRemoteState(msg.state);
+              } else if (msg.type === 'ADD_RESULT') {
+                resolvePendingRemoteRequest(msg.requestId, msg.result);
+              }
+            });
+            conn.on('close', () => setConnectionStatus('offline', 'ขาดการเชื่อมต่อกับจอหลัก'));
+            conn.on('error', () => setConnectionStatus('online', 'โหมดสำรอง (Local)'));
+          });
+          peer.on('error', () => {
+            loadLocalState();
+            renderRemoteUI();
+            setConnectionStatus('online', 'โหมดสำรอง (Local)');
+          });
+        } catch (e) {
+          setConnectionStatus('online', 'โหมดสำรอง (Local)');
+        }
+      }
+
+      // ---------- Queue & Host Logic ----------
+      function handleHostAddSong(song) {
+        if (!state.settings.acceptingSongs && !song.isHost) {
+          return { ok: false, message: 'โฮสต์ปิดรับเพลงชั่วคราว กรุณารอสักครู่' };
+        }
+        const limit = Number(state.settings.maxPerGuest || 0);
+        if (limit > 0 && !song.isHost) {
+          const countByGuest = state.queue.filter((item) => item.guestId === song.guestId).length;
+          if (countByGuest >= limit) {
+            return { ok: false, message: 'คุณจองเพลงครบโควต้าแล้ว (สูงสุด ' + limit + ' เพลงในคิว)' };
+          }
+        }
+
+        const item = {
+          uid: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          videoId: song.videoId,
+          title: song.title || ('เพลง YouTube (' + song.videoId + ')'),
+          thumb: song.thumb || ('about:invalid#zPythonSafez' + song.videoId + '/hqdefault.jpg'),
+          requester: song.requester || 'เพื่อนในปาร์ตี้',
+          guestId: song.guestId || 'host',
+          addedAt: Date.now()
+        };
+
+        if (!state.nowPlaying) {
+          state.nowPlaying = item;
+          playVideoOnStage(item);
+        } else {
+          state.queue.push(item);
+        }
+
+        renderHostUI();
+        broadcastState();
+        return { ok: true, message: 'เพิ่มเพลง "' + item.title + '" เข้าคิวเรียบร้อย!' };
+      }
+
+      function playNextSong() {
+        document.getElementById('stage-error-banner').classList.add('hidden');
+        if (state.queue.length > 0) {
+          const next = state.queue.shift();
+          state.nowPlaying = next;
+          playVideoOnStage(next);
+        } else {
+          state.nowPlaying = null;
+          stopStagePlayer();
+        }
+        renderHostUI();
+        broadcastState();
+      }
+
+      function playSongAtIndex(idx) {
+        if (idx < 0 || idx >= state.queue.length) return;
+        const [chosen] = state.queue.splice(idx, 1);
+        state.nowPlaying = chosen;
+        playVideoOnStage(chosen);
+        renderHostUI();
+        broadcastState();
+      }
+
+      function moveQueueItem(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= state.queue.length) return;
+        const temp = state.queue[idx];
+        state.queue[idx] = state.queue[target];
+        state.queue[target] = temp;
+        renderHostUI();
+        broadcastState();
+      }
+
+      function removeQueueItem(idx) {
+        if (idx < 0 || idx >= state.queue.length) return;
+        state.queue.splice(idx, 1);
+        renderHostUI();
+        broadcastState();
+      }
+
+      // ---------- YouTube IFrame Player ----------
+      let ytPlayer = null;
+      let ytApiReady = false;
+      let pendingVideoToPlay = null;
+
+      window.onYouTubeIframeAPIReady = function () {
+        ytApiReady = true;
+        if (pendingVideoToPlay) {
+          const v = pendingVideoToPlay;
+          pendingVideoToPlay = null;
+          playVideoOnStage(v);
+        }
+      };
+
+      (function loadYouTubeIframeAPI() {
+        const tag = document.createElement('script');
+        tag.src='about:invalid#zPythonSafez';
+        const firstScript = document.getElementsByTagName('script')[0];
+        firstScript.parentNode.insertBefore(tag, firstScript);
+      })();
+
+      function playVideoOnStage(song) {
+        document.getElementById('stage-empty').classList.add('hidden');
+        document.getElementById('stage-error-banner').classList.add('hidden');
+
+        if (!ytApiReady || typeof YT === 'undefined' || !YT.Player) {
+          pendingVideoToPlay = song;
+          return;
+        }
+
+        if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+          ytPlayer.loadVideoById(song.videoId);
+        } else {
+          ytPlayer = new YT.Player('yt-player-container', {
+            videoId: song.videoId,
+            playerVars: {
+              autoplay: 1,
+              rel: 0,
+              modestbranding: 1,
+              playsinline: 1
+            },
+            events: {
+              onReady: function (event) {
+                event.target.playVideo();
+              },
+              onStateChange: function (event) {
+                if (event.data === YT.PlayerState.ENDED && state.settings.autoPlayNext) {
+                  playNextSong();
+                }
+              },
+              onError: function () {
+                const banner = document.getElementById('stage-error-banner');
+                const openLink = document.getElementById('btn-error-open-yt');
+                openLink.href='about:invalid#zPythonSafez' + encodeURIComponent(song.videoId);
+                banner.classList.remove('hidden');
+              }
+            }
+          });
+        }
+      }
+
+      function stopStagePlayer() {
+        if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
+          try { ytPlayer.stopVideo(); } catch (e) {}
+        }
+        document.getElementById('stage-empty').classList.remove('hidden');
+      }
+
+      // ---------- QR Code & Invite Link ----------
+      function getInviteUrl() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', roomId);
+        url.searchParams.set('mode', 'remote');
+        return url.toString();
+      }
+
+      function renderQRCode() {
+        const container = document.getElementById('qr-container');
+        container.innerHTML = '';
+        const inviteUrl = getInviteUrl();
+
+        const isSandbox = window.location.protocol === 'about:' ||
+          window.location.protocol === 'blob:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '';
+        document.getElementById('sandbox-hint').classList.toggle('hidden', !isSandbox);
+
+        if (typeof QRCode !== 'undefined') {
+          try {
+            new QRCode(container, {
+              text: inviteUrl,
+              width: 164,
+              height: 164,
+              colorDark: '#0b0d17',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+            return;
+          } catch (e) {}
+        }
+
+        container.innerHTML =
+          '<div style="color:#0b0d17; font-size:12px; padding:12px; max-width:164px;">' +
+          '<strong>รหัสห้อง: ' + escapeHtml(roomId) + '</strong><br>' +
+          '<span style="color:#475569;">คัดลอกลิงก์เชิญด้านล่างเพื่อส่งให้เพื่อนได้เลย</span></div>';
+      }
+
+      // ---------- UI Rendering ----------
+      function renderHostUI() {
+        document.getElementById('header-room-code').textContent = roomId;
+        document.getElementById('qr-room-code').textContent = roomId;
+
+        const np = state.nowPlaying;
+        const npTag = document.getElementById('now-playing-tag');
+        const npTitle = document.getElementById('now-playing-title');
+        const npMeta = document.getElementById('now-playing-meta');
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const btnReplay = document.getElementById('btn-replay');
+        const btnNext = document.getElementById('btn-next-song');
+
+        if (np) {
+          npTag.textContent = 'กำลังเล่นตอนนี้';
+          npTitle.textContent = np.title;
+          npMeta.textContent = 'ขอโดย: ' + np.requester;
+          btnPlayPause.disabled = false;
+          btnReplay.disabled = false;
+          btnNext.disabled = false;
+        } else {
+          npTag.textContent = 'กำลังรอเพลงแรก';
+          npTitle.textContent = 'ยังไม่มีเพลงที่กำลังเล่น';
+          npMeta.textContent = 'สแกน QR Code หรือวางลิงก์ด้านล่างเพื่อเริ่มร้อง';
+          btnPlayPause.disabled = true;
+          btnReplay.disabled = true;
+          btnNext.disabled = state.queue.length === 0;
+        }
+
+        document.getElementById('host-paused-banner').classList.toggle('hidden', state.settings.acceptingSongs);
+        document.getElementById('queue-count').textContent = String(state.queue.length);
+        document.getElementById('btn-clear-queue').disabled = state.queue.length === 0;
+
+        const listEl = document.getElementById('host-queue-list');
+        if (state.queue.length === 0) {
+          listEl.innerHTML = '<div class="empty-queue">ยังไม่มีเพลงในคิวถัดไป<br>ให้เพื่อนสแกน QR Code เพื่อต่อคิวได้เลย!</div>';
+          return;
+        }
+
+        listEl.innerHTML = state.queue.map((item, idx) => `
+          <div class="queue-item" data-idx="${idx}">
+            <div class="queue-index">${idx + 1}</div>
+            <img class="queue-thumb" src="${escapeHtml(item.thumb)}" alt="">
+            <div class="queue-info">
+              <div class="queue-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+              <div class="queue-requester">ขอโดย: ${escapeHtml(item.requester)}</div>
+            </div>
+            <div class="queue-controls">
+              <button type="button" class="btn btn-secondary btn-icon" data-action="up" data-idx="${idx}" title="เลื่อนขึ้น" ${idx === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" class="btn btn-secondary btn-icon" data-action="down" data-idx="${idx}" title="เลื่อนลง" ${idx === state.queue.length - 1 ? 'disabled' : ''}>↓</button>
+              <button type="button" class="btn btn-primary btn-icon" data-action="play" data-idx="${idx}" title="เล่นทันที">▶</button>
+              <button type="button" class="btn btn-danger-soft btn-icon" data-action="remove" data-idx="${idx}" title="ลบออกจากคิว">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function applyRemoteState(nextState) {
+        if (!nextState) return;
+        state.nowPlaying = nextState.nowPlaying || null;
+        state.queue = Array.isArray(nextState.queue) ? nextState.queue : [];
+        if (nextState.settings) state.settings = Object.assign({}, state.settings, nextState.settings);
+        renderRemoteUI();
+      }
+
+      function renderRemoteUI() {
+        document.getElementById('header-room-code').textContent = roomId;
+        document.getElementById('remote-room-code').textContent = roomId;
+        document.getElementById('remote-paused-banner').classList.toggle('hidden', state.settings.acceptingSongs);
+        document.getElementById('btn-remote-submit').disabled = !state.settings.acceptingSongs;
+
+        const limit = Number(state.settings.maxPerGuest || 0);
+        document.getElementById('remote-limit-info').textContent = limit > 0 ? ('จำกัด ' + limit + ' เพลง/คน') : 'ไม่จำกัด';
+
+        const npEl = document.getElementById('remote-now-playing');
+        if (state.nowPlaying) {
+          npEl.innerHTML = escapeHtml(state.nowPlaying.title) +
+            '<div style="font-size:12px; color:var(--muted); font-weight:400;">ขอโดย: ' + escapeHtml(state.nowPlaying.requester) + '</div>';
+        } else {
+          npEl.textContent = 'ยังไม่มีเพลงที่กำลังเล่น';
+        }
+
+        const listEl = document.getElementById('remote-queue-list');
+        if (state.queue.length === 0) {
+          listEl.innerHTML = '<div class="empty-queue" style="padding: 20px 10px;">ยังไม่มีเพลงรอคิว — ส่งเพลงแรกของคุณได้เลย!</div>';
+          return;
+        }
+
+        listEl.innerHTML = state.queue.map((item, idx) => `
+          <div class="queue-item">
+            <div class="queue-index">${idx + 1}</div>
+            <img class="queue-thumb" src="${escapeHtml(item.thumb)}" alt="">
+            <div class="queue-info">
+              <div class="queue-title">${escapeHtml(item.title)}</div>
+              <div class="queue-requester">ขอโดย: ${escapeHtml(item.requester)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // ---------- Remote Submission Helpers ----------
+      const pendingRequests = new Map();
+
+      function resolvePendingRemoteRequest(requestId, result) {
+        const resolver = pendingRequests.get(requestId);
+        if (resolver) {
+          pendingRequests.delete(requestId);
+          resolver(result);
+        }
+      }
+
+      function sendSongToHost(song) {
+        return new Promise((resolve) => {
+          const requestId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          const payload = { type: 'ADD_SONG', requestId, song, roomId };
+
+          if (remoteConn && remoteConn.open) {
+            pendingRequests.set(requestId, resolve);
+            remoteConn.send(payload);
+            setTimeout(() => {
+              if (pendingRequests.has(requestId)) {
+                pendingRequests.delete(requestId);
+                resolve({ ok: false, message: 'หมดเวลาการเชื่อมต่อกับจอหลัก ลองใหม่อีกครั้ง' });
+              }
+            }, 5000);
+            return;
+          }
+
+          if (bc) {
+            pendingRequests.set(requestId, resolve);
+            bc.postMessage(payload);
+            setTimeout(() => {
+              if (pendingRequests.has(requestId)) {
+                pendingRequests.delete(requestId);
+                // Fallback: if testing in same window
+                const res = handleHostAddSong(song);
+                resolve(res);
+              }
+            }, 350);
+            return;
+          }
+
+          const res = handleHostAddSong(song);
+          resolve(res);
+        });
+      }
+
+      // ---------- Mode Switching ----------
+      function switchMode(mode) {
+        currentMode = mode;
+        const hostView = document.getElementById('host-view');
+        const remoteView = document.getElementById('remote-view');
+        const toggleBtn = document.getElementById('btn-toggle-mode');
+        const settingsBtn = document.getElementById('btn-open-settings');
+
+        if (mode === 'remote') {
+          hostView.classList.add('hidden');
+          remoteView.classList.remove('hidden');
+          toggleBtn.textContent = '📺 กลับสู่จอหลัก (TV)';
+          settingsBtn.classList.add('hidden');
+          initBroadcastChannel();
+          initPeerRemote();
+          renderRemoteUI();
+        } else {
+          remoteView.classList.add('hidden');
+          hostView.classList.remove('hidden');
+          toggleBtn.textContent = '📱 ทดสอบมุมมองมือถือ';
+          settingsBtn.classList.remove('hidden');
+          initBroadcastChannel();
+          initPeerHost();
+          renderQRCode();
+          renderHostUI();
+        }
+      }
+
+      // ---------- Event Listeners ----------
+      document.getElementById('btn-toggle-mode').addEventListener('click', () => {
+        switchMode(currentMode === 'host' ? 'remote' : 'host');
+      });
+
+      document.getElementById('host-queue-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        const action = btn.dataset.action;
+        if (action === 'up') moveQueueItem(idx, -1);
+        if (action === 'down') moveQueueItem(idx, 1);
+        if (action === 'play') playSongAtIndex(idx);
+        if (action === 'remove') removeQueueItem(idx);
+      });
+
+      document.getElementById('btn-clear-queue').addEventListener('click', () => {
+        state.queue = [];
+        renderHostUI();
+        broadcastState();
+      });
+
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
+        const st = ytPlayer.getPlayerState();
+        if (st === YT.PlayerState.PLAYING) {
+          ytPlayer.pauseVideo();
+        } else {
+          ytPlayer.playVideo();
+        }
+      });
+
+      document.getElementById('btn-replay').addEventListener('click', () => {
+        if (ytPlayer && typeof ytPlayer.seekTo === 'function') {
+          ytPlayer.seekTo(0, true);
+          ytPlayer.playVideo();
+        }
+      });
+
+      document.getElementById('btn-next-song').addEventListener('click', playNextSong);
+      document.getElementById('btn-error-next').addEventListener('click', playNextSong);
+
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        const el = document.getElementById('stage-wrap');
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (el.requestFullscreen) {
+          el.requestFullscreen().catch(() => {});
+        }
+      });
+
+      document.getElementById('btn-new-room').addEventListener('click', () => {
+        roomId = generateRoomCode();
+        state.nowPlaying = null;
+        state.queue = [];
+        stopStagePlayer();
+        initBroadcastChannel();
+        initPeerHost();
+        renderQRCode();
+        renderHostUI();
+        broadcastState();
+      });
+
+      document.getElementById('btn-copy-link').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-copy-link');
+        const link = getInviteUrl();
+        try {
+          await navigator.clipboard.writeText(link);
+          btn.textContent = '✓ คัดลอกแล้ว';
+          setTimeout(() => { btn.textContent = '📋 คัดลอกลิงก์เชิญ'; }, 2000);
+        } catch (e) {
+          btn.textContent = 'รหัสห้อง: ' + roomId;
+          setTimeout(() => { btn.textContent = '📋 คัดลอกลิงก์เชิญ'; }, 2500);
+        }
+      });
+
+      document.getElementById('btn-open-remote-tab').addEventListener('click', () => {
+        window.open(getInviteUrl(), '_blank', 'noopener');
+      });
+
+      // Host Add Form
+      document.getElementById('host-add-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const urlInput = document.getElementById('host-yt-url');
+        const nameInput = document.getElementById('host-requester');
+        const fb = document.getElementById('host-add-feedback');
+        fb.className = 'feedback-msg hidden';
+
+        const videoId = extractYouTubeId(urlInput.value);
+        if (!videoId) {
+          fb.textContent = 'ลิงก์ YouTube ไม่ถูกต้อง กรุณาวางลิงก์จาก YouTube อีกครั้ง';
+          fb.className = 'feedback-msg error';
+          return;
+        }
+
+        const meta = await fetchYouTubeMeta(videoId);
+        const res = handleHostAddSong({
+          videoId: meta.videoId,
+          title: meta.title,
+          thumb: meta.thumb,
+          requester: nameInput.value.trim() || 'โฮสต์ปาร์ตี้',
+          guestId: 'host',
+          isHost: true
+        });
+
+        fb.textContent = res.message;
+        fb.className = 'feedback-msg ' + (res.ok ? 'success' : 'error');
+        if (res.ok) urlInput.value = '';
+      });
+
+      // Remote URL auto-preview
+      let remotePreviewMeta = null;
+      const remoteUrlInput = document.getElementById('remote-yt-url');
+      const remotePreviewBox = document.getElementById('remote-preview-box');
+      const remoteCustomTitleWrap = document.getElementById('remote-custom-title-wrap');
+      const remoteSongTitleInput = document.getElementById('remote-song-title');
+
+      remoteUrlInput.addEventListener('input', async () => {
+        const videoId = extractYouTubeId(remoteUrlInput.value);
+        if (!videoId) {
+          remotePreviewMeta = null;
+          remotePreviewBox.classList.add('hidden');
+          remoteCustomTitleWrap.classList.add('hidden');
+          return;
+        }
+
+        remotePreviewBox.classList.remove('hidden');
+        remoteCustomTitleWrap.classList.remove('hidden');
+        document.getElementById('remote-preview-thumb').src='about:invalid#zPythonSafez' + videoId + '/hqdefault.jpg';
+        document.getElementById('remote-preview-title').textContent = 'กำลังดึงชื่อเพลง...';
+
+        const meta = await fetchYouTubeMeta(videoId);
+        if (extractYouTubeId(remoteUrlInput.value) === videoId) {
+          remotePreviewMeta = meta;
+          document.getElementById('remote-preview-title').textContent = meta.title;
+          remoteSongTitleInput.value = meta.title;
+        }
+      });
+
+      // Remember guest nickname
+      try {
+        const savedName = localStorage.getItem('wm_ny_guest_name');
+        if (savedName) document.getElementById('remote-requester').value = savedName;
+      } catch (e) {}
+
+      // Remote Add Form
+      document.getElementById('remote-add-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fb = document.getElementById('remote-feedback');
+        fb.className = 'feedback-msg hidden';
+
+        const videoId = extractYouTubeId(remoteUrlInput.value);
+        if (!videoId) {
+          fb.textContent = 'ลิงก์ YouTube ไม่ถูกต้อง กรุณาวางลิงก์ YouTube ใหม่อีกครั้ง';
+          fb.className = 'feedback-msg error';
+          return;
+        }
+
+        const requester = document.getElementById('remote-requester').value.trim() || 'เพื่อนในปาร์ตี้';
+        try { localStorage.setItem('wm_ny_guest_name', requester); } catch (err) {}
+
+        const submitBtn = document.getElementById('btn-remote-submit');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'กำลังส่งเข้าคิว...';
+
+        const meta = remotePreviewMeta && remotePreviewMeta.videoId === videoId
+          ? remotePreviewMeta
+          : await fetchYouTubeMeta(videoId);
+
+        const title = remoteSongTitleInput.value.trim() || meta.title;
+
+        const res = await sendSongToHost({
+          videoId,
+          title,
+          thumb: meta.thumb,
+          requester,
+          guestId,
+          isHost: false
+        });
+
+        submitBtn.disabled = !state.settings.acceptingSongs;
+        submitBtn.textContent = '🚀 ส่งเพลงเข้าคิวทันที';
+
+        fb.textContent = res.message;
+        fb.className = 'feedback-msg ' + (res.ok ? 'success' : 'error');
+
+        if (res.ok) {
+          remoteUrlInput.value = '';
+          remoteSongTitleInput.value = '';
+          remotePreviewMeta = null;
+          remotePreviewBox.classList.add('hidden');
+          remoteCustomTitleWrap.classList.add('hidden');
+        }
+      });
+
+      // Settings Modal
+      const settingsModal = document.getElementById('settings-modal');
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('setting-accepting').checked = state.settings.acceptingSongs;
+        document.getElementById('setting-max-per-guest').value = String(state.settings.maxPerGuest);
+        document.getElementById('setting-autoplay').checked = state.settings.autoPlayNext;
+        settingsModal.classList.add('open');
+      });
+
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        settingsModal.classList.remove('open');
+      });
+
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove('open');
+      });
+
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        state.settings.acceptingSongs = document.getElementById('setting-accepting').checked;
+        state.settings.maxPerGuest = Number(document.getElementById('setting-max-per-guest').value);
+        state.settings.autoPlayNext = document.getElementById('setting-autoplay').checked;
+        settingsModal.classList.remove('open');
+        renderHostUI();
+        broadcastState();
+      });
+
+      // ---------- Init ----------
+      switchMode(initialMode);
+    })();
+  </script>
+</body>
+</html>
