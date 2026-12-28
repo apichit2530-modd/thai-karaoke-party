@@ -823,11 +823,11 @@
               <div class="stage-error-banner hidden" id="stage-error-banner">
                 <div style="font-size: 32px;">⚠️</div>
                 <div style="font-weight: 600; font-size: 16px;">ไม่สามารถเล่นวิดีโอนี้แบบฝัง (Embed) ได้</div>
-                <div style="font-size: 13px; color: var(--muted); max-width: 420px;">
-                  เจ้าของคลิป YouTube ปิดสิทธิ์การเล่นบนเว็บอื่น คุณสามารถข้ามไปเพลงถัดไปหรือเปิดดูบน YouTube ได้เลย
+                <div style="font-size: 13px; color: var(--muted); max-width: 420px;" id="stage-error-text">
+                  เจ้าของคลิป YouTube ปิดสิทธิ์การเล่นบนเว็บอื่น ระบบจะข้ามไปเพลงถัดไปให้อัตโนมัติในไม่ช้า...
                 </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-                  <button type="button" class="btn btn-primary" id="btn-error-next">⏭️ ข้ามไปเพลงถัดไป</button>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px;">
+                  <button type="button" class="btn btn-primary" id="btn-error-next">⏭️ ข้ามไปเพลงถัดไปทันที</button>
                   <a href="#" target="_blank" rel="noopener" class="btn btn-secondary" id="btn-error-open-yt">เปิดบน YouTube ↗</a>
                 </div>
               </div>
@@ -1362,8 +1362,16 @@
         return { ok: true, message: 'เพิ่มเพลง "' + item.title + '" เข้าคิวเรียบร้อย!' };
       }
 
+      let isTransitioningNext = false;
+
       function playNextSong() {
+        if (isTransitioningNext) return;
+        isTransitioningNext = true;
+        clearTimeout(errorAutoSkipTimer);
+        stopPlaybackMonitor();
+
         document.getElementById('stage-error-banner').classList.add('hidden');
+
         if (state.queue.length > 0) {
           const next = state.queue.shift();
           state.nowPlaying = next;
@@ -1372,8 +1380,13 @@
           state.nowPlaying = null;
           stopStagePlayer();
         }
+
         renderHostUI();
         broadcastState();
+
+        setTimeout(() => {
+          isTransitioningNext = false;
+        }, 1000);
       }
 
       function playSongAtIndex(idx) {
@@ -1402,10 +1415,37 @@
         broadcastState();
       }
 
-      // ---------- YouTube IFrame Player ----------
+      // ---------- YouTube IFrame Player & Autoplay Engine ----------
       let ytPlayer = null;
       let ytApiReady = false;
       let pendingVideoToPlay = null;
+      let playbackMonitorTimer = null;
+      let errorAutoSkipTimer = null;
+
+      function startPlaybackMonitor() {
+        stopPlaybackMonitor();
+        // Fallback polling: ตรวจสอบเวลาเล่นว่าใกล้จบหรือยัง เพื่อกันกรณีที่ YouTube IFrame ไม่ยิง Event ENDED
+        playbackMonitorTimer = setInterval(() => {
+          if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function' || typeof ytPlayer.getDuration !== 'function') return;
+          try {
+            const cur = ytPlayer.getCurrentTime();
+            const dur = ytPlayer.getDuration();
+            if (dur > 0 && cur > 0 && (dur - cur) <= 0.8) {
+              if (state.settings.autoPlayNext) {
+                stopPlaybackMonitor();
+                playNextSong();
+              }
+            }
+          } catch (e) {}
+        }, 800);
+      }
+
+      function stopPlaybackMonitor() {
+        if (playbackMonitorTimer) {
+          clearInterval(playbackMonitorTimer);
+          playbackMonitorTimer = null;
+        }
+      }
 
       window.onYouTubeIframeAPIReady = function () {
         ytApiReady = true;
@@ -1426,6 +1466,7 @@
       function playVideoOnStage(song) {
         document.getElementById('stage-empty').classList.add('hidden');
         document.getElementById('stage-error-banner').classList.add('hidden');
+        clearTimeout(errorAutoSkipTimer);
 
         if (!ytApiReady || typeof YT === 'undefined' || !YT.Player) {
           pendingVideoToPlay = song;
@@ -1440,6 +1481,7 @@
           try {
             ytPlayer.playVideo();
           } catch (e) {}
+          startPlaybackMonitor();
         } else {
           ytPlayer = new YT.Player('yt-player-container', {
             videoId: song.videoId,
@@ -1454,18 +1496,39 @@
             events: {
               onReady: function (event) {
                 event.target.playVideo();
+                startPlaybackMonitor();
               },
               onStateChange: function (event) {
-                if (event.data === YT.PlayerState.ENDED && state.settings.autoPlayNext) {
-                  playNextSong();
+                // YT.PlayerState.ENDED = 0
+                if (event.data === YT.PlayerState.ENDED) {
+                  if (state.settings.autoPlayNext) {
+                    playNextSong();
+                  }
+                } else if (event.data === YT.PlayerState.PLAYING) {
+                  startPlaybackMonitor();
+                } else if (event.data === YT.PlayerState.PAUSED) {
+                  stopPlaybackMonitor();
                 }
               },
-              onError: function () {
+              onError: function (err) {
+                stopPlaybackMonitor();
                 const banner = document.getElementById('stage-error-banner');
                 const openLink = document.getElementById('btn-error-open-yt');
+                const errText = document.getElementById('stage-error-text');
+
                 if (openLink) {
                   openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(song.videoId);
                 }
+
+                if (state.queue.length > 0 && state.settings.autoPlayNext) {
+                  if (errText) errText.textContent = 'วิดีโอนี้ติดสิทธิ์เล่นภายนอกไม่ได้ ระบบจะข้ามไปเล่นเพลงถัดไปให้อัตโนมัติใน 3 วินาที...';
+                  errorAutoSkipTimer = setTimeout(() => {
+                    playNextSong();
+                  }, 3000);
+                } else {
+                  if (errText) errText.textContent = 'เจ้าของคลิป YouTube ปิดสิทธิ์การเล่นบนเว็บอื่น คุณสามารถเปิดดูบน YouTube ได้เลย';
+                }
+
                 if (banner) {
                   banner.classList.remove('hidden');
                 }
@@ -1476,6 +1539,8 @@
       }
 
       function stopStagePlayer() {
+        stopPlaybackMonitor();
+        clearTimeout(errorAutoSkipTimer);
         if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
           try { ytPlayer.stopVideo(); } catch (e) {}
         }
